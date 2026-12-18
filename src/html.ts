@@ -161,11 +161,11 @@ export function renderHtml(
   .pop-links{display:flex;gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--border)}
   .mob-only{display:none}
   .mob-dock{display:none}
-  main{max-width:1160px;margin:0 auto;padding:16px;display:grid;gap:18px}
-  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;scroll-margin-top:116px}
+  main{width:100%;max-width:1160px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+  section{min-width:0;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;scroll-margin-top:116px}
   h2{margin:0 0 12px;font-size:16px}
   .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
-  .stat{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13px}
+  .stat{min-width:0;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13px}
   .meta{color:var(--muted);font-size:13px}
   pre{margin:0;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px;overflow-x:auto;font-size:12.5px;line-height:1.45}
   .mermaid-box{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px;overflow:auto;max-height:70vh}
@@ -193,19 +193,18 @@ export function renderHtml(
     .jump-form input{width:100%}
     main{padding:12px 12px calc(76px + env(safe-area-inset-bottom));gap:14px}
     section{scroll-margin-top:116px;padding:12px}
-    .stats{grid-template-columns:1fr 1fr}
+    .stats{grid-template-columns:1fr}
     .table-wrap{border:0;overflow:visible}
     table,thead,tbody,tr,td{display:block;width:100%;min-width:0}
     thead{display:none}
-    tbody{display:grid;gap:8px}
-    tr{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+    tbody{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+    tr{min-width:0;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
     tr[hidden]{display:none}
-    td{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:4px 0;border:0}
-    td::before{content:attr(data-label);color:var(--muted);font-size:11.5px;font-weight:600;flex:0 0 54px}
-    td.mono{flex-direction:column;gap:2px}
-    td.mono::before{flex:none}
-    .mob-dock{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:35;background:rgba(22,27,34,.96);backdrop-filter:blur(12px);border-top:1px solid var(--border);padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:6px;overflow-x:auto;scroll-snap-type:x proximity}
-    .mob-dock a{flex:1 0 auto;min-height:40px;justify-content:center;padding:6px 10px;background:#0d1117;border-color:var(--border);font-size:12px;font-weight:600;scroll-snap-align:start}
+    td{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 0;border:0}
+    td::before{content:attr(data-label);color:var(--muted);font-size:11.5px;font-weight:600;flex:0 0 auto}
+    td.mono{flex-direction:column;align-items:flex-start;gap:2px}
+    .mob-dock{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:35;background:rgba(22,27,34,.96);backdrop-filter:blur(12px);border-top:1px solid var(--border);padding:6px 8px calc(6px + env(safe-area-inset-bottom));gap:4px;justify-content:space-between}
+    .mob-dock a{flex:1 1 0;min-width:0;min-height:40px;justify-content:center;padding:6px 4px;background:#0d1117;border-color:var(--border);font-size:11.5px;font-weight:600}
   }
 </style>
 </head>
@@ -219,7 +218,7 @@ export function renderHtml(
         <span class="pill">~${totalTokens.toLocaleString("en-US")} tokens · ${files.length} files</span>
       </div>
       <form class="jump-form desktop-only" data-jump-form aria-label="Switch repository">
-        <input class="jump-input" placeholder="Switch repo: owner/repo or URL" aria-label="Switch repository">
+        <input id="jump-desk" name="repo" class="jump-input" placeholder="Switch repo: owner/repo or URL" aria-label="Switch repository">
         <button class="sec" type="submit">Go</button>
       </form>
     </div>
@@ -242,7 +241,7 @@ export function renderHtml(
           <summary><span class="desktop-only">Options ▾</span><span class="mob-only">☰ More</span></summary>
           <div class="pop">
             <form class="jump-form mob-only" data-jump-form aria-label="Switch repository mobile">
-              <input class="jump-input" placeholder="Switch: owner/repo or URL" aria-label="Switch repository">
+              <input id="jump-mob" name="repo" class="jump-input" placeholder="Switch: owner/repo or URL" aria-label="Switch repository">
               <button class="sec" type="submit">Switch Repo</button>
             </form>
             <div class="pop-links mob-only">
