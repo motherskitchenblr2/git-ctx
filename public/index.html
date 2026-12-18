@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
 <title>git-ctx — GitHub Repo to Context</title>
 <style>
   :root{color-scheme:dark;--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#1f6feb;--accent-hi:#388bfd}
   html{scroll-behavior:smooth}
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;line-height:1.5;display:flex;flex-direction:column}
+  body{margin:0;min-height:100dvh;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;line-height:1.5;display:flex;flex-direction:column}
   a{color:inherit;text-decoration:none}
   header.nav{position:sticky;top:0;z-index:30;background:rgba(22,27,34,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
   .nav-inner{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -19,30 +20,43 @@
   .nav-links a.cta{background:var(--accent);color:#fff;font-weight:600}
   .nav-links a.cta:hover{background:var(--accent-hi);border-color:transparent}
   .mobile-menu{display:none}
-  .mobile-menu summary{list-style:none;cursor:pointer;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:#21262d;font-size:13px;font-weight:600}
+  .mobile-menu summary{list-style:none;cursor:pointer;min-height:40px;display:inline-flex;align-items:center;padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:#21262d;font-size:13px;font-weight:600}
   .mobile-menu summary::-webkit-details-marker{display:none}
-  main{flex:1;width:100%;max-width:760px;margin:0 auto;padding:32px 16px 48px;display:grid;gap:20px;align-content:start}
-  .card{padding:24px;border-radius:16px;background:var(--card);border:1px solid var(--border);scroll-margin-top:76px}
+  main{flex:1;width:100%;max-width:760px;margin:0 auto;padding:28px 16px 48px;display:grid;gap:18px;align-content:start}
+  .card{padding:22px;border-radius:16px;background:var(--card);border:1px solid var(--border);scroll-margin-top:76px}
   h1{margin:0 0 6px;font-size:24px} h2{margin:0 0 12px;font-size:16px}
-  p{color:var(--muted);margin:0 0 16px;font-size:14px}
+  p{color:var(--muted);margin:0 0 14px;font-size:14px}
   label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
-  input,select,button{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px}
+  input,select,button{width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:15px}
   input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
-  .stack{display:grid;gap:10px}
+  .stack{display:grid;gap:12px}
   .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
   details.adv{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:rgba(13,17,23,.55)}
-  details.adv summary{cursor:pointer;font-size:13px;color:var(--muted);font-weight:600}
-  button{background:var(--accent);border:0;font-weight:700;cursor:pointer;transition:background .15s}
+  details.adv summary{cursor:pointer;font-size:13px;color:var(--muted);font-weight:600;min-height:28px;display:flex;align-items:center}
+  button{background:var(--accent);border:0;font-weight:700;cursor:pointer;min-height:46px;transition:background .15s}
   button:hover{background:var(--accent-hi)}
   .chips{display:flex;flex-wrap:wrap;gap:8px}
-  .chip{padding:7px 12px;border-radius:999px;background:#21262d;border:1px solid var(--border);font-size:13px;color:#58a6ff}
+  .chip{padding:9px 12px;border-radius:10px;background:#21262d;border:1px solid var(--border);font-size:13px;color:#58a6ff;display:inline-flex;align-items:center;min-height:40px}
   .chip:hover{background:#30363d}
   pre{margin:0;padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--border);overflow-x:auto;font-size:12.5px}
+  .mob-dock{display:none}
   @media (max-width:640px){
+    .nav-inner{padding:8px 12px}
     .nav-links.desktop{display:none}
-    .mobile-menu{display:block;width:100%}
+    .mobile-menu{display:block;margin-left:auto}
+    .mobile-menu[open]{width:100%;margin-left:0}
     .mobile-menu .nav-links{margin-top:8px;flex-direction:column;align-items:stretch}
+    .mobile-menu .nav-links a{min-height:44px;display:flex;align-items:center}
+    main{padding:14px 12px calc(78px + env(safe-area-inset-bottom));gap:14px}
+    .card{padding:16px;border-radius:14px}
+    input,select{font-size:16px;min-height:46px}
     .grid-2{grid-template-columns:1fr}
+    .chips{display:grid;grid-template-columns:1fr}
+    .chip{width:100%;justify-content:space-between}
+    .chip::after{content:"→";color:var(--muted)}
+    .mob-dock{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:35;background:rgba(22,27,34,.96);backdrop-filter:blur(12px);border-top:1px solid var(--border);padding:8px 12px calc(8px + env(safe-area-inset-bottom));gap:8px;justify-content:space-around}
+    .mob-dock a{flex:1;min-height:42px;display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:12.5px;font-weight:600;color:var(--muted);background:#0d1117;border:1px solid var(--border)}
+    .mob-dock a.cta{background:var(--accent);color:#fff;border-color:transparent}
   }
 </style>
 </head>
@@ -117,6 +131,12 @@
     <pre>GET /:owner/:repo?format=html|md|text|json&amp;branch=HEAD&amp;maxTokens=50000&amp;path=&amp;ext=</pre>
   </section>
 </main>
+<nav class="mob-dock" aria-label="Mobile Quick Navigation">
+  <a href="#generator">Create</a>
+  <a href="#examples">Examples</a>
+  <a href="#api">API</a>
+  <a class="cta" href="/motherskitchenblr2/git-ctx">Demo</a>
+</nav>
 <script>
 document.getElementById('gen-form')?.addEventListener('submit', (ev) => {
   ev.preventDefault();
