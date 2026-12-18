@@ -279,9 +279,9 @@ export function renderHtml(
               <button class="sec" type="submit">Switch Repo</button>
             </form>
             <div class="pop-links mob-only">
-              <button type="button" class="sec" data-proxy="save-md">Save MD</button>
-              <button type="button" class="sec" data-proxy="save-txt">Save TXT</button>
-              <button type="button" class="sec" data-proxy="save-mmd">Save .mmd</button>
+              <button type="button" class="sec" data-proxy="save-md">Markdown (.md)</button>
+              <button type="button" class="sec" data-proxy="save-txt">Text (.txt)</button>
+              <button type="button" class="sec" data-proxy="save-mmd">Mermaid (.mmd)</button>
             </div>
             <form id="opts-form" style="display:grid;gap:8px">
               <label>Branch<input id="opt-branch" placeholder="HEAD"></label>
@@ -347,9 +347,10 @@ export function renderHtml(
     <h3 id="dlg-title" class="dlg-title">Export Standalone HTML</h3>
     <p class="dlg-sub">Saves a clean offline document without the app toolbar or buttons.</p>
     <div class="opt-group">
-      <label class="opt-card"><input type="radio" name="exp-mode" value="ppt" checked><div><strong>PPT Presentation Style</strong><span>Slide cards with tables, diagram &amp; charts</span></div></label>
-      <label class="opt-card"><input type="radio" name="exp-mode" value="md"><div><strong>Markdown Document Style</strong><span>Clean technical document layout</span></div></label>
-      <label class="opt-card"><input type="radio" name="exp-mode" value="black"><div><strong>Pure Black Blank Digest</strong><span>#000000 minimal high-contrast format</span></div></label>
+      <label class="opt-card"><input type="radio" name="exp-mode" value="ppt" checked><div><strong>PPT Presentation (.html)</strong><span>Slide cards with tables, diagram &amp; charts</span></div></label>
+      <label class="opt-card"><input type="radio" name="exp-mode" value="doc"><div><strong>Document HTML (.html)</strong><span>Clean editorial technical HTML layout</span></div></label>
+      <label class="opt-card"><input type="radio" name="exp-mode" value="black"><div><strong>Pure Black Blank Digest (.html)</strong><span>#000000 minimal high-contrast HTML</span></div></label>
+      <label class="opt-card"><input type="radio" name="exp-mode" value="md"><div><strong>Markdown Document (.md)</strong><span>Portable .md with tables, Mermaid &amp; code</span></div></label>
     </div>
     <div class="opt-group">
       <label class="opt-card"><input type="radio" name="exp-scope" value="complete" checked><div><strong>Complete Geometrical Format</strong><span>Auto tables, repository diagram &amp; graphs</span></div></label>
@@ -394,6 +395,43 @@ function buildBarSvg(title, items, labelKey, valKey, accent) {
       \`<text x="\${barX + bw + 8}" y="\${y + 13}" fill="#8b949e" font-size="10.5" font-family="ui-monospace,monospace">\${item[valKey].toLocaleString('en-US')}</text>\`;
   }).join('');
   return \`<svg viewBox="0 0 \${w} \${h}" width="100%" role="img" aria-label="\${escH(title)}"><text x="6" y="16" fill="#e6edf3" font-size="12" font-weight="700" font-family="system-ui,sans-serif">\${escH(title)}</text>\${rows}</svg>\`;
+}
+
+function buildExportMarkdown(scope) {
+  const m = EXPORT_META;
+  const lines = [
+    \`# \${m.owner}/\${m.repo}\`,
+    \`\`,
+    \`> **Files:** \${m.rows.length} digested / \${m.treeCount} total paths · **Est. Tokens:** ~\${m.totalTokens.toLocaleString('en-US')}\`,
+    \`\`
+  ];
+  if (scope === 'complete') {
+    lines.push(
+      \`## Repository Architecture Diagram\`,
+      \`\`,
+      '\`\`\`mermaid',
+      getText('mermaid-src'),
+      '\`\`\`',
+      \`\`,
+      \`## Category Summary\`,
+      \`\`,
+      \`| Role/Category | Files | Est. Tokens | Share |\`,
+      \`| --- | ---: | ---: | ---: |\`,
+      ...m.roles.map((r) => {
+        const pct = m.totalTokens ? Math.round((r.tokens / m.totalTokens) * 100) : 0;
+        return \`| \${r.role} | \${r.count} | \${r.tokens.toLocaleString('en-US')} | \${pct}% |\`;
+      }),
+      \`\`,
+      \`## Files Table\`,
+      \`\`,
+      \`| Path | Ext | Est. Tokens | Role/Category |\`,
+      \`| --- | --- | ---: | --- |\`,
+      ...m.rows.map((r) => \`| \${r.path} | \${r.ext} | \${r.tokens.toLocaleString('en-US')} | \${r.role} |\`),
+      \`\`
+    );
+  }
+  lines.push(\`## Source\`, \`\`, getText('raw-source'));
+  return lines.join('\\n');
 }
 
 function buildExportHtml(mode, scope) {
@@ -523,19 +561,30 @@ document.getElementById('save-html')?.addEventListener('click', () => {
 });
 document.getElementById('exp-cancel')?.addEventListener('click', () => dlg?.close());
 dlg?.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+const confirmBtn = document.getElementById('exp-confirm');
+document.querySelectorAll('input[name="exp-mode"]').forEach((r) => {
+  r.addEventListener('change', () => {
+    if (confirmBtn) confirmBtn.textContent = r.value === 'md' ? 'Download .md' : 'Download .html';
+  });
+});
 document.getElementById('export-form')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const mode = document.querySelector('input[name="exp-mode"]:checked')?.value || 'ppt';
   const scope = document.querySelector('input[name="exp-scope"]:checked')?.value || 'complete';
+  if (mode === 'md') {
+    dlg?.close();
+    downloadFile(\`\${REPO_SLUG}.md\`, buildExportMarkdown(scope), 'application/octet-stream');
+    return;
+  }
   if (scope === 'complete' && window.__mermaidReady) await window.__mermaidReady;
   dlg?.close();
   downloadFile(\`\${REPO_SLUG}-\${mode}.html\`, buildExportHtml(mode, scope), 'text/html;charset=utf-8');
 });
 
 for (const [id, srcId, ext, mime] of [
-  ['save-md', 'raw-source', 'md', 'text/markdown;charset=utf-8'],
+  ['save-md', 'raw-source', 'md', 'application/octet-stream'],
   ['save-txt', 'raw-source', 'txt', 'text/plain;charset=utf-8'],
-  ['save-mmd', 'mermaid-src', 'mmd', 'text/plain;charset=utf-8']
+  ['save-mmd', 'mermaid-src', 'mmd', 'application/octet-stream']
 ]) {
   document.getElementById(id)?.addEventListener('click', () => {
     downloadFile(\`\${REPO_SLUG}.\${ext}\`, getText(srcId), mime);
