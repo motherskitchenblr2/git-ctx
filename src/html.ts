@@ -461,7 +461,8 @@ function buildExportHtml(mode, scope) {
   *{box-sizing:border-box}
   body{margin:0;padding:20px 14px 40px;font-family:system-ui,-apple-system,sans-serif;line-height:1.55}
   .doc{max-width:960px;margin:0 auto}
-  h1{font-size:26px;font-weight:700;text-decoration:underline;text-underline-offset:6px;margin:0 0 10px}
+  h1,h2,h3{overflow-wrap:anywhere}
+  h1{font-size:24px;font-weight:700;text-decoration:underline;text-underline-offset:6px;margin:0 0 10px}
   h2{font-size:19px;font-weight:700;text-decoration:underline;text-underline-offset:5px;margin:0 0 8px}
   h3{font-size:14.5px;font-weight:700;text-decoration:underline;text-underline-offset:4px;margin:14px 0 6px}
   .desc,.comment{font-size:11px;font-weight:700;color:#9da7b3;margin:0 0 10px}
