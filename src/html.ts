@@ -107,13 +107,36 @@ export function renderHtml(
   const slugLiteral = JSON.stringify(repoSlug).replace(/</g, "\\u003c");
   const repoPath = `${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
 
-  const tableRows = files.length
-    ? files
-        .map((f) => {
-          const ext = getExt(f.path);
-          const role = getRole(f.path, ext);
-          return `<tr><td class="mono" data-label="Path">${esc(f.path)}</td><td data-label="Ext">${esc(ext || "—")}</td><td data-label="Tokens">${f.tokens.toLocaleString("en-US")}</td><td data-label="Role"><span class="badge">${esc(role)}</span></td></tr>`;
-        })
+  const roleTotals = new Map<string, { count: number; tokens: number }>();
+  const rowsData = files.map((f) => {
+    const ext = getExt(f.path);
+    const role = getRole(f.path, ext);
+    const cur = roleTotals.get(role) || { count: 0, tokens: 0 };
+    cur.count += 1;
+    cur.tokens += f.tokens;
+    roleTotals.set(role, cur);
+    return { path: f.path, ext: ext || "—", tokens: f.tokens, role };
+  });
+
+  const exportMeta = {
+    owner,
+    repo,
+    totalTokens,
+    treeCount: tree.length,
+    roles: [...roleTotals.entries()]
+      .map(([role, v]) => ({ role, count: v.count, tokens: v.tokens }))
+      .sort((a, b) => b.tokens - a.tokens),
+    topFiles: [...rowsData].sort((a, b) => b.tokens - a.tokens).slice(0, 8),
+    rows: rowsData
+  };
+  const metaLiteral = JSON.stringify(exportMeta).replace(/</g, "\\u003c");
+
+  const tableRows = rowsData.length
+    ? rowsData
+        .map(
+          (r) =>
+            `<tr><td class="mono" data-label="Path">${esc(r.path)}</td><td data-label="Ext">${esc(r.ext)}</td><td data-label="Tokens">${r.tokens.toLocaleString("en-US")}</td><td data-label="Role"><span class="badge">${esc(r.role)}</span></td></tr>`
+        )
         .join("\n")
     : `<tr><td colspan="4" class="meta">No text files included within token limit.</td></tr>`;
 
@@ -146,13 +169,13 @@ export function renderHtml(
   .links a.active,.mob-dock a.active{color:#fff;background:rgba(31,111,235,.24);border-color:rgba(88,166,255,.5)}
   .cnt{font-size:11px;padding:0 5px;border-radius:999px;background:#0d1117;border:1px solid var(--border);color:var(--muted)}
   .actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-  button,.btn-link{background:var(--accent);color:#fff;border:1px solid transparent;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+  button,.btn-link{background:var(--accent);color:#fff;border:1px solid transparent;border-radius:8px;padding:6px 11px;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
   button:hover,.btn-link:hover{background:var(--accent-hi)}
   button.sec,.btn-link.sec{background:#21262d;border-color:var(--border);color:var(--text)}
   button.sec:hover,.btn-link.sec:hover{background:#30363d}
-  /* ponytail: native <details> popovers avoid custom dropdown state and focus-trap JS */
+  /* ponytail: native <details> and <dialog> avoid custom dropdown/modal state JS */
   details.menu{position:relative}
-  details.menu summary{list-style:none;cursor:pointer;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:#21262d;font-size:12.5px;font-weight:600;user-select:none}
+  details.menu summary{list-style:none;cursor:pointer;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:#21262d;font-size:12.5px;font-weight:600;user-select:none;display:inline-flex;align-items:center}
   details.menu summary::-webkit-details-marker{display:none}
   details.menu[open] summary{background:#30363d}
   .pop{position:absolute;right:0;top:calc(100% + 6px);width:min(90vw,300px);padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--border);box-shadow:0 12px 32px rgba(0,0,0,.6);display:grid;gap:8px;z-index:40}
@@ -178,21 +201,32 @@ export function renderHtml(
   tr:last-child td{border-bottom:0}
   .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-word}
   .badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#21262d;border:1px solid var(--border);font-size:11.5px}
+  dialog#export-dlg{border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--text);padding:18px;width:min(92vw,420px);box-shadow:0 20px 50px rgba(0,0,0,.7)}
+  dialog#export-dlg::backdrop{background:rgba(0,0,0,.68);backdrop-filter:blur(4px)}
+  .dlg-title{margin:0 0 6px;font-size:16px;font-weight:700}
+  .dlg-sub{margin:0 0 12px;font-size:12px;color:var(--muted)}
+  .opt-group{display:grid;gap:7px;margin-bottom:12px}
+  .opt-card{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--bg);cursor:pointer;font-size:12.5px}
+  .opt-card input{width:auto;margin-top:3px;accent-color:var(--accent)}
+  .opt-card strong{display:block;font-size:13px}
+  .opt-card span{color:var(--muted);font-size:11.5px}
+  .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
   @media (max-width:760px){
     .nav-shell{padding:8px 12px;gap:6px}
     .nav-top{flex-wrap:nowrap}
     .brand-row{flex:1;flex-wrap:nowrap}
     .pill,.desktop-only,.nav-sub .links{display:none}
     .mob-only{display:flex}
-    .nav-sub{justify-content:stretch}
-    .actions{width:100%;display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
-    .actions button,.actions summary{min-height:42px;font-size:13px}
+    .nav-sub{justify-content:flex-start}
+    .actions{width:100%;display:flex;flex-wrap:nowrap;gap:6px;align-items:center}
+    .actions button,.actions summary{min-height:32px;padding:5px 10px;font-size:12px;border-radius:7px;flex:0 0 auto}
+    .actions details.menu{margin-left:auto}
     .pop{right:0;left:auto;width:min(92vw,320px)}
-    .pop input,.jump-form input,.filter{font-size:16px;min-height:44px}
+    .pop input,.jump-form input,.filter{font-size:16px;min-height:42px}
     .jump-form{flex-direction:column;align-items:stretch}
     .jump-form input{width:100%}
-    main{padding:12px 12px calc(76px + env(safe-area-inset-bottom));gap:14px}
-    section{scroll-margin-top:116px;padding:12px}
+    main{padding:12px 12px calc(72px + env(safe-area-inset-bottom));gap:14px}
+    section{scroll-margin-top:104px;padding:12px}
     .stats{grid-template-columns:1fr}
     .table-wrap{border:0;overflow:visible}
     table,thead,tbody,tr,td{display:block;width:100%;min-width:0}
@@ -278,7 +312,7 @@ export function renderHtml(
   </section>
   <section id="tree">
     <h2>File Tree</h2>
-    <pre>${esc(tree.join("\n"))}</pre>
+    <pre id="tree-src">${esc(tree.join("\n"))}</pre>
   </section>
   <section id="diagram">
     <h2>Architecture Diagram</h2>
@@ -308,9 +342,30 @@ export function renderHtml(
   <a href="#source">Source</a>
   <a href="#top" title="Back to top">↑</a>
 </nav>
+<dialog id="export-dlg" aria-labelledby="dlg-title">
+  <form id="export-form" method="dialog">
+    <h3 id="dlg-title" class="dlg-title">Export Standalone HTML</h3>
+    <p class="dlg-sub">Saves a clean offline document without the app toolbar or buttons.</p>
+    <div class="opt-group">
+      <label class="opt-card"><input type="radio" name="exp-mode" value="ppt" checked><div><strong>PPT Presentation Style</strong><span>Slide cards with tables, diagram &amp; charts</span></div></label>
+      <label class="opt-card"><input type="radio" name="exp-mode" value="md"><div><strong>Markdown Document Style</strong><span>Clean technical document layout</span></div></label>
+      <label class="opt-card"><input type="radio" name="exp-mode" value="black"><div><strong>Pure Black Blank Digest</strong><span>#000000 minimal high-contrast format</span></div></label>
+    </div>
+    <div class="opt-group">
+      <label class="opt-card"><input type="radio" name="exp-scope" value="complete" checked><div><strong>Complete Geometrical Format</strong><span>Auto tables, repository diagram &amp; graphs</span></div></label>
+      <label class="opt-card"><input type="radio" name="exp-scope" value="digest"><div><strong>Digest Only</strong><span>Summary, file tree &amp; source code</span></div></label>
+    </div>
+    <div class="dlg-btns">
+      <button id="exp-cancel" type="button" class="sec">Cancel</button>
+      <button id="exp-confirm" type="submit">Download .html</button>
+    </div>
+  </form>
+</dialog>
 <script>
 const REPO_SLUG = ${slugLiteral};
+const EXPORT_META = ${metaLiteral};
 const getText = (id) => document.getElementById(id)?.textContent || '';
+const escH = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 function downloadFile(filename, content, mimeType) {
   const blob = new Blob([content], { type: mimeType });
@@ -324,6 +379,134 @@ function downloadFile(filename, content, mimeType) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function buildBarSvg(title, items, labelKey, valKey, accent) {
+  if (!items.length) return '';
+  const maxVal = Math.max(...items.map((x) => x[valKey]), 1);
+  const rowH = 26, padTop = 26, w = 620, barX = 185, barMaxW = 335;
+  const h = padTop + items.length * rowH + 10;
+  const rows = items.map((item, idx) => {
+    const y = padTop + idx * rowH;
+    const bw = Math.max(4, Math.round((item[valKey] / maxVal) * barMaxW));
+    const lbl = String(item[labelKey]);
+    const shortLbl = lbl.length > 24 ? '…' + lbl.slice(-23) : lbl;
+    return \`<text x="6" y="\${y + 13}" fill="#c9d1d9" font-size="11" font-family="system-ui,sans-serif">\${escH(shortLbl)}</text>\` +
+      \`<rect x="\${barX}" y="\${y + 2}" width="\${bw}" height="14" rx="4" fill="\${accent}"/>\` +
+      \`<text x="\${barX + bw + 8}" y="\${y + 13}" fill="#8b949e" font-size="10.5" font-family="ui-monospace,monospace">\${item[valKey].toLocaleString('en-US')}</text>\`;
+  }).join('');
+  return \`<svg viewBox="0 0 \${w} \${h}" width="100%" role="img" aria-label="\${escH(title)}"><text x="6" y="16" fill="#e6edf3" font-size="12" font-weight="700" font-family="system-ui,sans-serif">\${escH(title)}</text>\${rows}</svg>\`;
+}
+
+function buildExportHtml(mode, scope) {
+  const m = EXPORT_META;
+  const isComplete = scope === 'complete';
+  const svgEl = document.querySelector('#mermaid-out svg');
+  const diagramHtml = svgEl ? svgEl.outerHTML : \`<pre>\${escH(getText('mermaid-src'))}</pre>\`;
+  const roleChart = buildBarSvg('Token Distribution by Role/Category', m.roles, 'role', 'tokens', '#1f6feb');
+  const fileChart = buildBarSvg('Top Files by Estimated Tokens', m.topFiles, 'path', 'tokens', '#2ea043');
+  const tableRowsHtml = m.rows.map((r) =>
+    \`<tr><td class="mono">\${escH(r.path)}</td><td>\${escH(r.ext)}</td><td>\${r.tokens.toLocaleString('en-US')}</td><td>\${escH(r.role)}</td></tr>\`
+  ).join('');
+  const roleRowsHtml = m.roles.map((r) => {
+    const pct = m.totalTokens ? Math.round((r.tokens / m.totalTokens) * 100) : 0;
+    return \`<tr><td>\${escH(r.role)}</td><td>\${r.count}</td><td>\${r.tokens.toLocaleString('en-US')}</td><td>\${pct}%</td></tr>\`;
+  }).join('');
+
+  const themeCss = mode === 'black'
+    ? 'body{background:#000;color:#f0f6fc} .block{background:#000;border:1px solid #222;border-radius:8px;padding:18px;margin-bottom:18px} pre,table,th,td{background:#000;border-color:#262626}'
+    : mode === 'ppt'
+    ? 'body{background:#090d16;color:#f0f6fc} .doc{max-width:1040px} .block{background:linear-gradient(155deg,#131b2e,#0f1523);border:1px solid #2d3b59;border-radius:16px;padding:26px;margin-bottom:24px;box-shadow:0 16px 40px rgba(0,0,0,.45)} .slide-tag{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#79c0ff;margin-bottom:8px}'
+    : 'body{background:#0d1117;color:#e6edf3} .doc{max-width:860px} .block{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:20px;margin-bottom:18px}';
+
+  const slideTag = (n, total) => mode === 'ppt' ? \`<div class="slide-tag">Slide \${n} of \${total} · \${escH(m.owner)}/\${escH(m.repo)}</div>\` : '';
+  const totalSlides = isComplete ? 5 : 3;
+
+  const geoSections = isComplete ? \`
+    <section class="block">
+      \${slideTag(2, totalSlides)}
+      <h2>Repository Architecture Diagram</h2>
+      <p class="desc">Direction: Automated flowchart mapping folders and source modules in \${escH(m.owner)}/\${escH(m.repo)}.</p>
+      <div class="viz">\${diagramHtml}</div>
+    </section>
+    <section class="block">
+      \${slideTag(3, totalSlides)}
+      <h2>Token &amp; Category Graphs</h2>
+      <p class="desc">Description: Visual breakdown of token weight by file category and largest digested files.</p>
+      <div class="viz-grid">
+        <div class="viz">\${roleChart}</div>
+        <div class="viz">\${fileChart}</div>
+      </div>
+      <h3>Category Summary Table</h3>
+      <p class="desc">Comment: Aggregated file count, token total, and share per category.</p>
+      <div class="twrap"><table><thead><tr><th>Role/Category</th><th>Files</th><th>Est. Tokens</th><th>Share</th></tr></thead><tbody>\${roleRowsHtml}</tbody></table></div>
+    </section>
+    <section class="block">
+      \${slideTag(4, totalSlides)}
+      <h2>Files Inventory Table</h2>
+      <p class="desc">Description: Complete geometric inventory of every digested file, extension, and token estimate.</p>
+      <div class="twrap"><table><thead><tr><th>Path</th><th>Extension</th><th>Est. Tokens</th><th>Role/Category</th></tr></thead><tbody>\${tableRowsHtml}</tbody></table></div>
+    </section>\` : \`
+    <section class="block">
+      \${slideTag(2, totalSlides)}
+      <h2>File Tree</h2>
+      <p class="desc">Description: Complete list of repository text paths discovered during digest.</p>
+      <pre>\${escH(getText('tree-src'))}</pre>
+    </section>\`;
+
+  return \`<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>\${escH(m.owner)}/\${escH(m.repo)} — Repository Digest</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;padding:20px 14px 40px;font-family:system-ui,-apple-system,sans-serif;line-height:1.55}
+  .doc{max-width:960px;margin:0 auto}
+  h1{font-size:26px;font-weight:700;text-decoration:underline;text-underline-offset:6px;margin:0 0 10px}
+  h2{font-size:19px;font-weight:700;text-decoration:underline;text-underline-offset:5px;margin:0 0 8px}
+  h3{font-size:14.5px;font-weight:700;text-decoration:underline;text-underline-offset:4px;margin:14px 0 6px}
+  .desc,.comment{font-size:11px;font-weight:700;color:#9da7b3;margin:0 0 10px}
+  pre,code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:400;line-height:1.45}
+  pre{margin:0;padding:12px;border-radius:8px;border:1px solid #30363d;background:#0d1117;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+  .twrap{overflow-x:auto;border:1px solid #30363d;border-radius:8px;margin-top:8px}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid #30363d}
+  th{font-weight:700;color:#9da7b3}
+  tr:last-child td{border-bottom:0}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:400;word-break:break-word}
+  .viz-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:12px}
+  .viz{padding:10px;border:1px solid #30363d;border-radius:8px;background:#0d1117;overflow-x:auto}
+  .viz svg{max-width:100%;height:auto;display:block;margin:0 auto}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px}
+  .kpi{padding:10px;border:1px solid #30363d;border-radius:8px;background:#0d1117}
+  .kpi b{font-size:18px;display:block}
+  \${themeCss}
+</style>
+</head>
+<body>
+<main class="doc">
+  <section class="block">
+    \${slideTag(1, totalSlides)}
+    <h1>\${escH(m.owner)}/\${escH(m.repo)}</h1>
+    <p class="desc">Description: Standalone offline repository digest (\${escH(mode.toUpperCase())} · \${escH(scope)}) exported without app UI.</p>
+    <div class="kpis">
+      <div class="kpi"><span class="comment">Digested Files</span><b>\${m.rows.length}</b></div>
+      <div class="kpi"><span class="comment">Tree Paths</span><b>\${m.treeCount}</b></div>
+      <div class="kpi"><span class="comment">Est. Tokens</span><b>~\${m.totalTokens.toLocaleString('en-US')}</b></div>
+      <div class="kpi"><span class="comment">Categories</span><b>\${m.roles.length}</b></div>
+    </div>
+  </section>
+  \${geoSections}
+  <section class="block">
+    \${slideTag(totalSlides, totalSlides)}
+    <h2>Repository Source Code</h2>
+    <p class="desc">Directions: Copy-ready source files formatted in extra-small regular monospace.</p>
+    <pre>\${escH(getText('raw-source'))}</pre>
+  </section>
+</main>
+</body>
+</html>\`;
+}
+
 document.getElementById('copy-all')?.addEventListener('click', (e) => {
   const btn = e.currentTarget;
   navigator.clipboard.writeText(getText('raw-source')).then(() => {
@@ -332,20 +515,20 @@ document.getElementById('copy-all')?.addEventListener('click', (e) => {
   });
 });
 
-document.getElementById('save-html')?.addEventListener('click', async () => {
-  if (window.__mermaidReady) await window.__mermaidReady;
-  document.querySelectorAll('header details[open]').forEach((d) => { d.open = false; });
-  const hasSvg = Boolean(document.querySelector('#mermaid-out svg'));
-  if (!hasSvg) {
-    const out = document.getElementById('mermaid-out');
-    if (out && !out.querySelector('pre')) {
-      const pre = document.createElement('pre');
-      pre.textContent = getText('mermaid-src');
-      out.replaceChildren(pre);
-    }
-  }
-  const html = '<!doctype html>\\n' + document.documentElement.outerHTML;
-  downloadFile(\`\${REPO_SLUG}.html\`, html, 'text/html;charset=utf-8');
+const dlg = document.getElementById('export-dlg');
+document.getElementById('save-html')?.addEventListener('click', () => {
+  if (dlg?.showModal) dlg.showModal();
+  else downloadFile(\`\${REPO_SLUG}.html\`, buildExportHtml('ppt', 'complete'), 'text/html;charset=utf-8');
+});
+document.getElementById('exp-cancel')?.addEventListener('click', () => dlg?.close());
+dlg?.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+document.getElementById('export-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const mode = document.querySelector('input[name="exp-mode"]:checked')?.value || 'ppt';
+  const scope = document.querySelector('input[name="exp-scope"]:checked')?.value || 'complete';
+  if (scope === 'complete' && window.__mermaidReady) await window.__mermaidReady;
+  dlg?.close();
+  downloadFile(\`\${REPO_SLUG}-\${mode}.html\`, buildExportHtml(mode, scope), 'text/html;charset=utf-8');
 });
 
 for (const [id, srcId, ext, mime] of [
