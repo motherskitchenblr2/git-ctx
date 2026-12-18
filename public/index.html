@@ -4,31 +4,132 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>git-ctx — GitHub Repo to Context</title>
 <style>
-  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#090b10;color:#e6edf3;font-family:system-ui,sans-serif}
-  .card{width:min(92vw,540px);padding:28px;border-radius:16px;background:rgba(22,27,34,.8);border:1px solid #30363d;backdrop-filter:blur(12px)}
-  h1{margin:0 0 6px;font-size:24px} p{color:#8b949e;margin:0 0 18px;font-size:14px}
-  input,select,button{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #30363d;background:#0d1117;color:#e6edf3;margin-bottom:10px;font-size:14px}
-  button{background:#1f6feb;border:0;font-weight:700;cursor:pointer}
+  :root{color-scheme:dark;--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#1f6feb;--accent-hi:#388bfd}
+  html{scroll-behavior:smooth}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;line-height:1.5;display:flex;flex-direction:column}
+  a{color:inherit;text-decoration:none}
+  header.nav{position:sticky;top:0;z-index:30;background:rgba(22,27,34,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+  .nav-inner{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+  .pill{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#21262d;border:1px solid var(--border);color:#58a6ff}
+  .nav-links{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .nav-links a{color:var(--muted);font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid transparent;transition:background .15s,color .15s}
+  .nav-links a:hover,.nav-links a:focus-visible{color:var(--text);background:#21262d;border-color:var(--border);outline:none}
+  .nav-links a.cta{background:var(--accent);color:#fff;font-weight:600}
+  .nav-links a.cta:hover{background:var(--accent-hi);border-color:transparent}
+  .mobile-menu{display:none}
+  .mobile-menu summary{list-style:none;cursor:pointer;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:#21262d;font-size:13px;font-weight:600}
+  .mobile-menu summary::-webkit-details-marker{display:none}
+  main{flex:1;width:100%;max-width:760px;margin:0 auto;padding:32px 16px 48px;display:grid;gap:20px;align-content:start}
+  .card{padding:24px;border-radius:16px;background:var(--card);border:1px solid var(--border);scroll-margin-top:76px}
+  h1{margin:0 0 6px;font-size:24px} h2{margin:0 0 12px;font-size:16px}
+  p{color:var(--muted);margin:0 0 16px;font-size:14px}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+  input,select,button{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px}
+  input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+  .stack{display:grid;gap:10px}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  details.adv{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:rgba(13,17,23,.55)}
+  details.adv summary{cursor:pointer;font-size:13px;color:var(--muted);font-weight:600}
+  button{background:var(--accent);border:0;font-weight:700;cursor:pointer;transition:background .15s}
+  button:hover{background:var(--accent-hi)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{padding:7px 12px;border-radius:999px;background:#21262d;border:1px solid var(--border);font-size:13px;color:#58a6ff}
+  .chip:hover{background:#30363d}
+  pre{margin:0;padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--border);overflow-x:auto;font-size:12.5px}
+  @media (max-width:640px){
+    .nav-links.desktop{display:none}
+    .mobile-menu{display:block;width:100%}
+    .mobile-menu .nav-links{margin-top:8px;flex-direction:column;align-items:stretch}
+    .grid-2{grid-template-columns:1fr}
+  }
 </style>
 </head>
 <body>
-<div class="card">
-  <h1>git-ctx</h1>
-  <p>Paste any GitHub repo URL to generate an HTML, Markdown, or JSON digest.</p>
-  <input id="u" placeholder="https://github.com/owner/repo" />
-  <select id="f">
-    <option value="html">Format: HTML (with Copy & Save)</option>
-    <option value="md">Format: Plain Text / Markdown</option>
-    <option value="json">Format: JSON</option>
-  </select>
-  <button onclick="go()">Generate Digest</button>
-</div>
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="/">
+      <span>git-ctx</span>
+      <span class="pill">Edge · Free</span>
+    </a>
+    <nav class="nav-links desktop" aria-label="Primary">
+      <a href="#generator">Generator</a>
+      <a href="#examples">Examples</a>
+      <a href="#api">API</a>
+      <a href="https://github.com/motherskitchenblr2/git-ctx" target="_blank" rel="noopener">GitHub ↗</a>
+      <a class="cta" href="/motherskitchenblr2/git-ctx">Demo</a>
+    </nav>
+    <!-- ponytail: native <details> drawer avoids custom JS toggle/focus boilerplate on mobile -->
+    <details class="mobile-menu">
+      <summary>☰ Menu</summary>
+      <nav class="nav-links" aria-label="Mobile Primary">
+        <a href="#generator">Generator</a>
+        <a href="#examples">Examples</a>
+        <a href="#api">API</a>
+        <a href="https://github.com/motherskitchenblr2/git-ctx" target="_blank" rel="noopener">GitHub ↗</a>
+        <a class="cta" href="/motherskitchenblr2/git-ctx">Live Demo</a>
+      </nav>
+    </details>
+  </div>
+</header>
+<main>
+  <section id="generator" class="card">
+    <h1>git-ctx</h1>
+    <p>Paste any GitHub URL or <code>owner/repo</code> to build an offline-ready HTML, Markdown, or JSON digest.</p>
+    <form id="gen-form" class="stack">
+      <div>
+        <label for="u">Repository</label>
+        <input id="u" placeholder="https://github.com/owner/repo or owner/repo" required>
+      </div>
+      <div>
+        <label for="f">Format</label>
+        <select id="f">
+          <option value="html">HTML (Navbar, Mermaid Diagram, Table &amp; Exports)</option>
+          <option value="md">Plain Text / Markdown</option>
+          <option value="json">JSON</option>
+        </select>
+      </div>
+      <details class="adv">
+        <summary>Query Filters (Branch, Max Tokens, Path, Ext)</summary>
+        <div class="grid-2">
+          <div><label for="b">Branch</label><input id="b" placeholder="HEAD"></div>
+          <div><label for="m">Max Tokens (≤200000)</label><input id="m" type="number" min="1000" max="200000" placeholder="50000"></div>
+          <div><label for="p">Subfolder Path</label><input id="p" placeholder="src/"></div>
+          <div><label for="e">Extensions (csv)</label><input id="e" placeholder="ts,md"></div>
+        </div>
+      </details>
+      <button type="submit">Generate Digest</button>
+    </form>
+  </section>
+
+  <section id="examples" class="card">
+    <h2>Quick Try</h2>
+    <div class="chips">
+      <a class="chip" href="/motherskitchenblr2/git-ctx">motherskitchenblr2/git-ctx</a>
+      <a class="chip" href="/Entangld/use_my_llm?maxTokens=50000">Entangld/use_my_llm</a>
+      <a class="chip" href="/Entangld/use_my_llm?format=json&amp;maxTokens=5000">Entangld/use_my_llm (JSON)</a>
+    </div>
+  </section>
+
+  <section id="api" class="card">
+    <h2>URL Endpoints</h2>
+    <pre>GET /:owner/:repo?format=html|md|text|json&amp;branch=HEAD&amp;maxTokens=50000&amp;path=&amp;ext=</pre>
+  </section>
+</main>
 <script>
-function go(){
-  const m=document.getElementById('u').value.match(/github\.com\/([^/]+)\/([^/\s?#]+)/);
-  if(!m)return alert('Enter a valid GitHub repo URL');
-  location.href=`/${m[1]}/${m[2].replace(/\.git$/,'')}?format=${document.getElementById('f').value}`;
-}
+document.getElementById('gen-form')?.addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const raw = document.getElementById('u').value.trim().replace(/^https?:\/\/(?:www\.)?github\.com\//i, '');
+  const match = raw.match(/^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)/);
+  if (!match) return alert('Enter a valid GitHub repo URL or owner/repo');
+  const params = new URLSearchParams({ format: document.getElementById('f').value });
+  for (const [id, key] of [['b', 'branch'], ['m', 'maxTokens'], ['p', 'path'], ['e', 'ext']]) {
+    const v = document.getElementById(id).value.trim();
+    if (v) params.set(key, v);
+  }
+  location.href = `/${match[1]}/${match[2].replace(/\.git$/, '')}?${params}`;
+});
 </script>
 </body>
 </html>

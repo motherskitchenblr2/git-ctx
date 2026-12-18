@@ -105,6 +105,7 @@ export function renderHtml(
   const mermaidSrc = buildMermaidTree(tree);
   const repoSlug = `${owner}-${repo}`.replace(/[^a-zA-Z0-9._-]+/g, "-");
   const slugLiteral = JSON.stringify(repoSlug).replace(/</g, "\\u003c");
+  const repoPath = `${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
 
   const tableRows = files.length
     ? files
@@ -122,60 +123,112 @@ export function renderHtml(
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(owner)}/${esc(repo)} — git-ctx</title>
 <style>
-  :root{color-scheme:dark}
+  :root{color-scheme:dark;--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#1f6feb;--accent-hi:#388bfd}
   html{scroll-behavior:smooth}
   *{box-sizing:border-box}
-  body{margin:0;background:#0d1117;color:#e6edf3;font-family:system-ui,-apple-system,sans-serif;line-height:1.5}
-  header.nav{position:sticky;top:0;z-index:20;background:rgba(22,27,34,.95);backdrop-filter:blur(10px);border-bottom:1px solid #30363d;padding:10px 16px}
-  .nav-inner{max-width:1100px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-  .brand{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
-  .links,.actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-  .links a{color:#8b949e;text-decoration:none;font-size:13px;padding:5px 9px;border-radius:6px;border:1px solid transparent}
-  .links a:hover{color:#e6edf3;background:#21262d;border-color:#30363d}
-  button{background:#1f6feb;color:#fff;border:1px solid transparent;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer}
-  button:hover{background:#388bfd}
-  button.sec{background:#21262d;border-color:#30363d;color:#e6edf3}
-  button.sec:hover{background:#30363d}
-  main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:18px}
-  section{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:16px;scroll-margin-top:96px}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;line-height:1.5}
+  a{color:inherit;text-decoration:none}
+  header.nav{position:sticky;top:0;z-index:30;background:rgba(22,27,34,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+  .nav-shell{max-width:1160px;margin:0 auto;padding:10px 16px;display:grid;gap:8px}
+  .nav-top,.nav-sub{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .brand-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .home-btn{font-weight:700;font-size:13px;padding:4px 9px;border-radius:7px;background:#21262d;border:1px solid var(--border);color:#58a6ff}
+  .home-btn:hover{background:#30363d}
+  .crumb{font-weight:700;font-size:14px}
+  .crumb a:hover{text-decoration:underline}
+  .pill{font-size:11.5px;padding:2px 8px;border-radius:999px;background:#0d1117;border:1px solid var(--border);color:var(--muted)}
+  .jump-form{display:flex;gap:6px;align-items:center}
+  .jump-form input{width:210px;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12.5px}
+  .links{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+  .links a{color:var(--muted);font-size:13px;padding:5px 9px;border-radius:7px;border:1px solid transparent;display:inline-flex;align-items:center;gap:5px;transition:background .15s,color .15s}
+  .links a:hover{color:var(--text);background:#21262d;border-color:var(--border)}
+  .links a.active{color:#fff;background:rgba(31,111,235,.22);border-color:rgba(88,166,255,.45)}
+  .cnt{font-size:11px;padding:0 5px;border-radius:999px;background:#0d1117;border:1px solid var(--border);color:var(--muted)}
+  .actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  button,.btn-link{background:var(--accent);color:#fff;border:1px solid transparent;border-radius:8px;padding:6px 11px;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+  button:hover,.btn-link:hover{background:var(--accent-hi)}
+  button.sec,.btn-link.sec{background:#21262d;border-color:var(--border);color:var(--text)}
+  button.sec:hover,.btn-link.sec:hover{background:#30363d}
+  /* ponytail: native <details> popovers avoid custom dropdown state and focus-trap JS */
+  details.menu{position:relative}
+  details.menu summary{list-style:none;cursor:pointer;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:#21262d;font-size:12.5px;font-weight:600;user-select:none}
+  details.menu summary::-webkit-details-marker{display:none}
+  details.menu[open] summary{background:#30363d}
+  .pop{position:absolute;right:0;top:calc(100% + 6px);width:min(88vw,280px);padding:12px;border-radius:10px;background:var(--card);border:1px solid var(--border);box-shadow:0 12px 32px rgba(0,0,0,.55);display:grid;gap:8px;z-index:40}
+  .pop label{display:grid;gap:3px;font-size:11.5px;color:var(--muted)}
+  .pop input,.pop select{width:100%;padding:7px 9px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12.5px}
+  .pop-links{display:flex;gap:6px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--border)}
+  main{max-width:1160px;margin:0 auto;padding:16px;display:grid;gap:18px}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;scroll-margin-top:116px}
   h2{margin:0 0 12px;font-size:16px}
   .stats{display:flex;flex-wrap:wrap;gap:10px}
-  .stat{background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:8px 12px;font-size:13px}
-  .meta{color:#8b949e;font-size:13px}
-  pre{margin:0;background:#0d1117;border:1px solid #30363d;border-radius:10px;padding:14px;overflow-x:auto;font-size:12.5px;line-height:1.45}
-  .mermaid-box{background:#0d1117;border:1px solid #30363d;border-radius:10px;padding:14px;overflow-x:auto}
+  .stat{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px}
+  .meta{color:var(--muted);font-size:13px}
+  pre{margin:0;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px;overflow-x:auto;font-size:12.5px;line-height:1.45}
+  .mermaid-box{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px;overflow-x:auto}
   .mermaid-box svg{max-width:100%;height:auto;display:block;margin:0 auto}
-  .filter{width:100%;padding:9px 12px;margin-bottom:10px;border-radius:8px;border:1px solid #30363d;background:#0d1117;color:#e6edf3;font-size:13px}
-  .table-wrap{overflow-x:auto;border:1px solid #30363d;border-radius:10px}
+  .filter{width:100%;padding:9px 12px;margin-bottom:10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px}
+  .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px}
   table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}
-  th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #30363d}
-  th{background:#0d1117;color:#8b949e;font-weight:600}
+  th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--border)}
+  th{background:var(--bg);color:var(--muted);font-weight:600}
   tr:last-child td{border-bottom:0}
   .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-word}
-  .badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#21262d;border:1px solid #30363d;font-size:11.5px}
-  @media (max-width:640px){header.nav{padding:10px 12px}main{padding:12px}section{padding:12px}}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#21262d;border:1px solid var(--border);font-size:11.5px}
+  @media (max-width:760px){
+    .nav-shell{padding:8px 12px}
+    .jump-form{width:100%}
+    .jump-form input{flex:1;width:auto}
+    .pop{left:0;right:auto}
+    section{scroll-margin-top:156px;padding:12px}
+    main{padding:12px}
+  }
 </style>
 </head>
-<body>
+<body id="top">
 <header class="nav">
-  <div class="nav-inner">
-    <div class="brand">
-      <strong>${esc(owner)}/${esc(repo)}</strong>
-      <span class="meta">· ~${totalTokens.toLocaleString("en-US")} tokens · ${files.length} files</span>
+  <div class="nav-shell">
+    <div class="nav-top">
+      <div class="brand-row">
+        <a class="home-btn" href="/" title="Back to git-ctx home">← git-ctx</a>
+        <span class="crumb"><a href="https://github.com/${repoPath}" target="_blank" rel="noopener">${esc(owner)}/${esc(repo)} ↗</a></span>
+        <span class="pill">~${totalTokens.toLocaleString("en-US")} tokens · ${files.length} files</span>
+      </div>
+      <form id="repo-jump" class="jump-form" aria-label="Switch repository">
+        <input id="jump-input" placeholder="Switch repo: owner/repo or URL" aria-label="Switch repository">
+        <button class="sec" type="submit">Go</button>
+      </form>
     </div>
-    <nav class="links" aria-label="Sections">
-      <a href="#overview">Overview</a>
-      <a href="#tree">File Tree</a>
-      <a href="#diagram">Diagram</a>
-      <a href="#table">Table</a>
-      <a href="#source">Source</a>
-    </nav>
-    <div class="actions">
-      <button id="copy-all" type="button">Copy</button>
-      <button id="save-html" type="button">Save HTML</button>
-      <button id="save-md" class="sec" type="button">Save MD</button>
-      <button id="save-txt" class="sec" type="button">Save TXT</button>
-      <button id="save-mmd" class="sec" type="button">Save Mermaid</button>
+    <div class="nav-sub">
+      <nav class="links" aria-label="Sections">
+        <a href="#overview" class="active">Overview</a>
+        <a href="#tree">File Tree <span class="cnt">${tree.length}</span></a>
+        <a href="#diagram">Diagram</a>
+        <a href="#table">Table <span class="cnt">${files.length}</span></a>
+        <a href="#source">Source</a>
+        <a href="#top" title="Back to top">↑ Top</a>
+      </nav>
+      <div class="actions">
+        <button id="copy-all" type="button">Copy</button>
+        <button id="save-html" type="button">Save HTML</button>
+        <button id="save-md" class="sec" type="button">Save MD</button>
+        <button id="save-txt" class="sec" type="button">Save TXT</button>
+        <button id="save-mmd" class="sec" type="button">Save Mermaid</button>
+        <details class="menu">
+          <summary>Options ▾</summary>
+          <form id="opts-form" class="pop">
+            <label>Branch<input id="opt-branch" placeholder="HEAD"></label>
+            <label>Max Tokens<input id="opt-tokens" type="number" min="1000" max="200000" value="50000" list="token-presets"><datalist id="token-presets"><option value="10000"><option value="50000"><option value="100000"><option value="200000"></datalist></label>
+            <label>Subfolder Path<input id="opt-path" placeholder="src/"></label>
+            <label>Extensions (csv)<input id="opt-ext" placeholder="ts,md"></label>
+            <button type="submit">Reload Digest</button>
+            <div class="pop-links">
+              <a class="btn-link sec" href="?format=md">Raw MD ↗</a>
+              <a class="btn-link sec" href="?format=json">Raw JSON ↗</a>
+            </div>
+          </form>
+        </details>
+      </div>
     </div>
   </div>
 </header>
@@ -239,6 +292,7 @@ document.getElementById('copy-all')?.addEventListener('click', (e) => {
 
 document.getElementById('save-html')?.addEventListener('click', async () => {
   if (window.__mermaidReady) await window.__mermaidReady;
+  document.querySelectorAll('header details[open]').forEach((d) => { d.open = false; });
   const hasSvg = Boolean(document.querySelector('#mermaid-out svg'));
   if (!hasSvg) {
     const out = document.getElementById('mermaid-out');
@@ -268,6 +322,49 @@ document.getElementById('table-filter')?.addEventListener('input', (e) => {
     row.hidden = q ? !row.textContent.toLowerCase().includes(q) : false;
   }
 });
+
+document.getElementById('repo-jump')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const val = document.getElementById('jump-input').value.trim().replace(/^https?:\\/\\/(?:www\\.)?github\\.com\\//i, '');
+  const m = val.match(/^([A-Za-z0-9_.-]+)\\/([A-Za-z0-9_.-]+)/);
+  if (!m) return alert('Enter owner/repo or GitHub URL');
+  location.href = \`/\${m[1]}/\${m[2].replace(/\\.git$/, '')}\`;
+});
+
+(() => {
+  const q = new URLSearchParams(location.search);
+  const b = document.getElementById('opt-branch');
+  const t = document.getElementById('opt-tokens');
+  const p = document.getElementById('opt-path');
+  const ex = document.getElementById('opt-ext');
+  if (b && q.get('branch')) b.value = q.get('branch');
+  if (t && q.get('maxTokens')) t.value = q.get('maxTokens');
+  if (p && q.get('path')) p.value = q.get('path');
+  if (ex && q.get('ext')) ex.value = q.get('ext');
+  document.getElementById('opts-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const next = new URLSearchParams();
+    next.set('format', 'html');
+    for (const [el, k] of [[b, 'branch'], [t, 'maxTokens'], [p, 'path'], [ex, 'ext']]) {
+      const v = el?.value?.trim();
+      if (v) next.set(k, v);
+    }
+    location.search = next.toString();
+  });
+})();
+
+if ('IntersectionObserver' in window) {
+  const links = new Map([...document.querySelectorAll('.links a[href^="#"]')].map((a) => [a.getAttribute('href').slice(1), a]));
+  const obs = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      for (const [id, link] of links) {
+        if (id !== 'top') link.classList.toggle('active', id === entry.target.id);
+      }
+    }
+  }, { rootMargin: '-25% 0px -65% 0px' });
+  document.querySelectorAll('main section[id]').forEach((s) => obs.observe(s));
+}
 </script>
 <script type="module">
 window.__mermaidReady = (async () => {
